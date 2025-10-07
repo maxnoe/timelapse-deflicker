@@ -10,13 +10,16 @@ import pkg_resources
 __version__ = pkg_resources.require('deflicker')[0].version
 
 
-def rolling_mean(data, window):
+def rolling_mean(brightness_data: np.ndarray, window: int) -> np.ndarray:
     ''' compute the rolling mean of the data over the given window '''
 
-    result = np.full_like(data, np.nan)
+    # Initialize result array (same size as brightness_data) with NaNs
+    # NaN is invalid with integers, so must be float type
+    result = np.full_like(brightness_data, np.nan, dtype=np.float32)
 
-    conv = np.convolve(data, np.ones(window)/window, mode='valid')
-    result[(len(data) - len(conv))//2: (len(conv) - len(data))//2] = conv
+    # Convolve with normalized window of ones, effectively computing a moving average
+    conv = np.convolve(brightness_data, np.ones(window)/window, mode='valid')
+    result[(len(brightness_data) - len(conv))//2: (len(conv) - len(brightness_data))//2] = conv
 
     return result
 
@@ -45,8 +48,8 @@ def find_images(directory, extensions=['.jpg', '.png', '.tiff', '.tif']):
     )
     return sorted(images)
 
-
-def calc_brightness(images, sigma=2.5):
+def calc_brightness(images: list[str], sigma=2.5) -> np.ndarray[np.float32]:
+    ''' Given a list of image filenames, calculate their brightness. '''
     logger = logging.getLogger()
     logger.info('Calculating brightness of the images')
 
